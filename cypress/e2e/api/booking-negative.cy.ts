@@ -1,11 +1,12 @@
+import type { BookingFixture } from '../../support/types';
 // Negative API tests: the API must reject bad requests.
 // failOnStatusCode: false tells cy.request() not to fail the test on 4xx/5xx,
 // so we can assert on the error status ourselves.
 describe('API - Booking negative cases', () => {
   const apiUrl = () => Cypress.expose('apiUrl');
-  let bookingData;
-  let token;
-  let bookingId;
+  let bookingData: BookingFixture;
+  let token: string;
+  let bookingId: number | null = null;
 
   before(() => {
     cy.getAuthToken().then((t) => (token = t));

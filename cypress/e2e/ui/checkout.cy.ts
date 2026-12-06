@@ -1,11 +1,12 @@
-const InventoryPage = require('../../pages/InventoryPage');
-const CartPage = require('../../pages/CartPage');
-const CheckoutPage = require('../../pages/CheckoutPage');
+import InventoryPage from '../../pages/InventoryPage';
+import CartPage from '../../pages/CartPage';
+import CheckoutPage from '../../pages/CheckoutPage';
+import type { Customer, MessagesFixture, ProductsFixture } from '../../support/types';
 
 describe('Checkout', () => {
-  let products;
-  let customer;
-  let messages;
+  let products: ProductsFixture;
+  let customer: Customer;
+  let messages: MessagesFixture['checkout'];
 
   before(() => {
     cy.fixture('products').then((data) => (products = data));
@@ -41,7 +42,7 @@ describe('Checkout', () => {
   });
 
   // Negative cases: each required field is left empty, one at a time
-  const requiredFieldCases = [
+  const requiredFieldCases: { field: keyof Customer; error: keyof MessagesFixture['checkout'] }[] = [
     { field: 'firstName', error: 'firstNameRequired' },
     { field: 'lastName', error: 'lastNameRequired' },
     { field: 'postalCode', error: 'postalCodeRequired' },

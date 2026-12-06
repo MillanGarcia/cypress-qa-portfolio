@@ -1,12 +1,13 @@
-const LoginPage = require('../../pages/LoginPage');
-const InventoryPage = require('../../pages/InventoryPage');
+import LoginPage from '../../pages/LoginPage';
+import InventoryPage from '../../pages/InventoryPage';
+import type { MessagesFixture, UsersFixture } from '../../support/types';
 
 // Test design: equivalence partitioning of the login inputs.
 // Valid partition: a known, active user with the right password.
 // Invalid partitions: locked user, wrong password, unknown user, empty username, empty password.
 describe('Login', () => {
-  let users;
-  let messages;
+  let users: UsersFixture;
+  let messages: MessagesFixture['login'];
 
   before(() => {
     cy.fixture('users').then((data) => (users = data));
@@ -41,7 +42,7 @@ describe('Login', () => {
   });
 
   // Data-driven tests: one test is generated for each row of the table
-  const emptyFieldCases = [
+  const emptyFieldCases: { scenario: string; username: string; password: string; error: keyof MessagesFixture['login'] }[] = [
     { scenario: 'both fields are empty', username: '', password: '', error: 'usernameRequired' },
     { scenario: 'username is empty', username: '', password: 'secret_sauce', error: 'usernameRequired' },
     { scenario: 'password is empty', username: 'standard_user', password: '', error: 'passwordRequired' },

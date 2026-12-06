@@ -5,40 +5,40 @@
  */
 class LoginPage {
   // Selectors use the data-test attributes the app exposes for automation
-  elements = {
+  readonly elements = {
     usernameInput: () => cy.getByTestId('username'),
     passwordInput: () => cy.getByTestId('password'),
     loginButton: () => cy.getByTestId('login-button'),
     errorMessage: () => cy.getByTestId('error'),
   };
 
-  visit() {
+  visit(): void {
     cy.visit('/');
   }
 
-  typeUsername(username) {
+  typeUsername(username: string): void {
     this.elements.usernameInput().clear().type(username);
   }
 
   // { log: false } keeps the password out of the Cypress command log
-  typePassword(password) {
+  typePassword(password: string): void {
     this.elements.passwordInput().clear().type(password, { log: false });
   }
 
-  submit() {
+  submit(): void {
     this.elements.loginButton().click();
   }
 
   // Empty values are skipped so the same method covers the "empty field" cases
-  login(username, password) {
+  login(username: string, password: string): void {
     if (username) this.typeUsername(username);
     if (password) this.typePassword(password);
     this.submit();
   }
 
-  assertErrorMessage(message) {
+  assertErrorMessage(message: string): void {
     this.elements.errorMessage().should('be.visible').and('have.text', message);
   }
 }
 
-module.exports = new LoginPage();
+export default new LoginPage();

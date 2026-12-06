@@ -14,9 +14,32 @@ env:
   TEST_ENVIRONMENT: ${{ inputs.environment || 'demo' }}
 
 jobs:
+  # 0) Static check: the TypeScript compiler finds type errors in specs, Page Objects
+  #    and commands in a few seconds, before any browser is started.
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (without the Cypress binary)
+        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: Type check
+        run: npm run typecheck
+
   # 1) Smoke: a few fast, read-only checks. If they fail, the app is down or badly broken,
   #    so the slower jobs below are not even started.
   smoke:
+    needs: typecheck
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

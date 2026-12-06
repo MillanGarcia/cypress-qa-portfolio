@@ -1,8 +1,9 @@
-const { defineConfig } = require('cypress');
-const { plugin: cypressGrepPlugin } = require('@cypress/grep/plugin');
-const environments = require('./cypress/config/environments');
+import { defineConfig } from 'cypress';
+import { plugin as cypressGrepPlugin } from '@cypress/grep/plugin';
+import mochawesomePlugin from 'cypress-mochawesome-reporter/plugin';
+import { environments } from './cypress/config/environments';
 
-module.exports = defineConfig({
+export default defineConfig({
   // HTML report (Mochawesome): one self-contained file in cypress/reports/html/index.html
   reporter: 'cypress-mochawesome-reporter',
   reporterOptions: {
@@ -13,8 +14,8 @@ module.exports = defineConfig({
     saveAllAttempts: false,
   },
   e2e: {
-    specPattern: 'cypress/e2e/**/*.cy.js',
-    supportFile: 'cypress/support/e2e.js',
+    specPattern: 'cypress/e2e/**/*.cy.ts',
+    supportFile: 'cypress/support/e2e.ts',
     viewportWidth: 1280,
     viewportHeight: 800,
     defaultCommandTimeout: 8000,
@@ -25,18 +26,21 @@ module.exports = defineConfig({
 
     // Runs in Node before the tests start: this is where plugins and the environment are set up
     setupNodeEvents(on, config) {
-      require('cypress-mochawesome-reporter/plugin')(on);
+      mochawesomePlugin(on);
 
       // Pick the environment: npx cypress run --expose environment=staging (default: demo)
-      const name = config.expose.environment || 'demo';
+      const name: string = config.expose.environment || 'demo';
       const selected = environments[name];
       if (!selected) {
         throw new Error(`Unknown environment "${name}". Valid values: ${Object.keys(environments).join(', ')}`);
       }
       config.baseUrl = selected.baseUrl;
       config.expose.apiUrl = selected.apiUrl;
+      config.expose.graphqlUrl = selected.graphqlUrl;
       config.expose.environment = name;
-      console.log(`Running tests against the "${name}" environment: ${selected.baseUrl} | ${selected.apiUrl}`);
+      console.log(
+        `Running tests against the "${name}" environment: ${selected.baseUrl} | ${selected.apiUrl} | ${selected.graphqlUrl}`
+      );
 
       // Tag filtering: npx cypress run --expose grepTags=@smoke
       cypressGrepPlugin(config);

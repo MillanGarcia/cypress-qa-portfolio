@@ -1,13 +1,15 @@
 {
   "name": "cypress-qa-portfolio",
   "version": "1.0.0",
-  "description": "Cypress test automation framework: E2E UI tests (Sauce Demo) and API tests (Restful Booker) with Page Objects, fixtures, custom commands and GitHub Actions CI.",
+  "description": "Cypress + TypeScript test automation framework: E2E UI tests (Sauce Demo), REST API tests (Restful Booker) and GraphQL API tests (Countries API) with Page Objects, data-driven test design, Docker and GitHub Actions CI.",
   "private": true,
   "scripts": {
     "cy:open": "cypress open",
+    "typecheck": "tsc --noEmit",
     "test": "cypress run",
-    "test:ui": "cypress run --spec \"cypress/e2e/ui/**/*.cy.js\"",
-    "test:api": "cypress run --spec \"cypress/e2e/api/**/*.cy.js\"",
+    "test:ui": "cypress run --spec \"cypress/e2e/ui/**/*.cy.ts\"",
+    "test:api": "cypress run --spec \"cypress/e2e/api/**/*.cy.ts\"",
+    "test:graphql": "cypress run --spec \"cypress/e2e/graphql/**/*.cy.ts\"",
     "test:chrome": "cypress run --browser chrome",
     "test:smoke": "cypress run --expose grepTags=@smoke",
     "test:regression": "cypress run",
@@ -16,16 +18,19 @@
   },
   "keywords": [
     "cypress",
+    "typescript",
     "qa",
     "test-automation",
     "e2e",
-    "api-testing"
+    "api-testing",
+    "graphql"
   ],
   "author": "Millán García",
   "license": "MIT",
   "devDependencies": {
     "@cypress/grep": "7.0.0",
     "cypress": "16.5.0",
-    "cypress-mochawesome-reporter": "5.0.0"
+    "cypress-mochawesome-reporter": "5.0.0",
+    "typescript": "5.9.3"
   }
 }

@@ -1,4 +1,4 @@
-const InventoryPage = require('../../pages/InventoryPage');
+import InventoryPage from '../../pages/InventoryPage';
 
 // The expected order is calculated from the data shown on the page instead of
 // being hard-coded, so the tests keep working if the catalogue changes.

@@ -1,5 +1,7 @@
-// Custom commands: reusable steps available in every test as cy.<name>()
-const LoginPage = require('../pages/LoginPage');
+// Custom commands: reusable steps available in every test as cy.<name>().
+// Their types are declared in index.d.ts.
+import LoginPage from '../pages/LoginPage';
+import type { Booking, CreatedBooking, GraphQLResponse, User } from './types';
 
 // ---------------------------------------------------------------------------
 // UI commands
@@ -9,7 +11,7 @@ const LoginPage = require('../pages/LoginPage');
  * Selects an element by its data-test attribute.
  * Usage: cy.getByTestId('login-button')
  */
-Cypress.Commands.add('getByTestId', (testId, options) => {
+Cypress.Commands.add('getByTestId', (testId: string, options?: Partial<Cypress.Loggable & Cypress.Timeoutable>) => {
   return cy.get(`[data-test="${testId}"]`, options);
 });
 
@@ -19,7 +21,7 @@ Cypress.Commands.add('getByTestId', (testId, options) => {
  * user; later tests reuse the session and start faster.
  * Usage: cy.login(user) where user = { username, password } from users.json
  */
-Cypress.Commands.add('login', ({ username, password }) => {
+Cypress.Commands.add('login', ({ username, password }: User) => {
   cy.session(
     username,
     () => {
@@ -40,8 +42,13 @@ Cypress.Commands.add('login', ({ username, password }) => {
 });
 
 // ---------------------------------------------------------------------------
-// API commands (Restful Booker)
+// REST API commands (Restful Booker)
 // ---------------------------------------------------------------------------
+
+interface ApiCredentials {
+  apiUsername: string;
+  apiPassword: string;
+}
 
 /**
  * Requests an auth token and yields it.
@@ -50,9 +57,9 @@ Cypress.Commands.add('login', ({ username, password }) => {
 Cypress.Commands.add('getAuthToken', () => {
   // cy.env() reads sensitive values asynchronously, so we chain with .then()
   return cy
-    .env(['apiUsername', 'apiPassword'])
+    .env<ApiCredentials>(['apiUsername', 'apiPassword'])
     .then(({ apiUsername, apiPassword }) =>
-      cy.request('POST', `${Cypress.expose('apiUrl')}/auth`, {
+      cy.request<{ token: string }>('POST', `${Cypress.expose('apiUrl')}/auth`, {
         username: apiUsername,
         password: apiPassword,
       })
@@ -68,8 +75,8 @@ Cypress.Commands.add('getAuthToken', () => {
  * Creates a booking and yields the full response.
  * Usage: cy.createBooking(bookingData).then((response) => { ... })
  */
-Cypress.Commands.add('createBooking', (booking) => {
-  return cy.request({
+Cypress.Commands.add('createBooking', (booking: Booking) => {
+  return cy.request<CreatedBooking>({
     method: 'POST',
     url: `${Cypress.expose('apiUrl')}/booking`,
     headers: { Accept: 'application/json' },
@@ -80,11 +87,31 @@ Cypress.Commands.add('createBooking', (booking) => {
 /**
  * Deletes a booking (used to clean up test data). Restful Booker returns 201.
  */
-Cypress.Commands.add('deleteBooking', (bookingId, token) => {
+Cypress.Commands.add('deleteBooking', (bookingId: number, token: string) => {
   return cy.request({
     method: 'DELETE',
     url: `${Cypress.expose('apiUrl')}/booking/${bookingId}`,
     headers: { Cookie: `token=${token}` },
+    failOnStatusCode: false,
+  });
+});
+
+// ---------------------------------------------------------------------------
+// GraphQL commands (Countries API)
+// ---------------------------------------------------------------------------
+
+/**
+ * Sends a GraphQL operation as an HTTP POST with a JSON body { query, variables }.
+ * failOnStatusCode is off because GraphQL servers may answer errors with 400,
+ * and the error tests need to inspect those responses.
+ * Usage: cy.graphql<{ country: Country }>(COUNTRY_QUERY, { code: 'ES' })
+ */
+Cypress.Commands.add('graphql', (query: string, variables?: Record<string, unknown>) => {
+  return cy.request<GraphQLResponse<unknown>>({
+    method: 'POST',
+    url: Cypress.expose('graphqlUrl'),
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: { query, variables },
     failOnStatusCode: false,
   });
 });

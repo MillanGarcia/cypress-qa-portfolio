@@ -1,10 +1,11 @@
-const InventoryPage = require('../../pages/InventoryPage');
-const CartPage = require('../../pages/CartPage');
+import InventoryPage from '../../pages/InventoryPage';
+import CartPage from '../../pages/CartPage';
+import type { ProductsFixture } from '../../support/types';
 
 // Test design: boundary values on the number of items in the cart
 // (0 = empty, 1 = minimum, 6 = every product in the catalogue).
 describe('Shopping cart', () => {
-  let products;
+  let products: ProductsFixture;
 
   before(() => {
     cy.fixture('products').then((data) => (products = data));

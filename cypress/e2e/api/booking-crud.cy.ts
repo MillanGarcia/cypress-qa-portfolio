@@ -1,12 +1,13 @@
-const { assertSchema, bookingSchema } = require('../../support/schemas');
+import { assertSchema, bookingSchema } from '../../support/schemas';
+import type { BookingFixture } from '../../support/types';
 
 // Full CRUD (Create, Read, Update, Delete) life cycle of one booking.
 // The tests run in order and share the booking id created in the first one.
 describe('API - Booking CRUD', () => {
   const apiUrl = () => Cypress.expose('apiUrl');
-  let bookingData;
-  let token;
-  let bookingId;
+  let bookingData: BookingFixture;
+  let token: string;
+  let bookingId: number | null = null;
 
   before(() => {
     cy.fixture('booking').then((data) => (bookingData = data));
@@ -53,7 +54,7 @@ describe('API - Booking CRUD', () => {
       url: `${apiUrl()}/booking`,
       qs: { firstname: bookingData.valid.firstname, lastname: bookingData.valid.lastname },
     }).then((response) => {
-      const ids = response.body.map((item) => item.bookingid);
+      const ids = response.body.map((item: { bookingid: number }) => item.bookingid);
       expect(ids).to.include(bookingId);
     });
   });
@@ -85,7 +86,8 @@ describe('API - Booking CRUD', () => {
   });
 
   it('deletes the booking (DELETE) and it is no longer found', () => {
-    cy.deleteBooking(bookingId, token).then((response) => {
+    // bookingId was set by the POST test above (the tests in this file run in order)
+    cy.deleteBooking(bookingId!, token).then((response) => {
       // Restful Booker answers 201 Created for a delete (a documented quirk; 204 would be standard)
       expect(response.status).to.eq(201);
     });

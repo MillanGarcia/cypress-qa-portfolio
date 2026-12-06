@@ -1,5 +1,5 @@
-const LoginPage = require('../../pages/LoginPage');
-const InventoryPage = require('../../pages/InventoryPage');
+import LoginPage from '../../pages/LoginPage';
+import InventoryPage from '../../pages/InventoryPage';
 
 // cy.intercept() lets a test watch (spy on) or replace (stub) the HTTP requests
 // that the application makes from the browser.

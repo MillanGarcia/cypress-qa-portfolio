@@ -1,4 +1,4 @@
-// Loaded automatically before every spec file (see supportFile in cypress.config.js)
+// Loaded automatically before every spec file (see supportFile in cypress.config.ts)
 import './commands';
 
 // Adds screenshots and test details to the HTML report

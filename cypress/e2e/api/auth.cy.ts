@@ -2,11 +2,11 @@
 // directly, without opening any web page.
 describe('API - Authentication', () => {
   const authUrl = () => `${Cypress.expose('apiUrl')}/auth`;
-  let credentials;
+  let credentials: { apiUsername: string; apiPassword: string };
 
   before(() => {
     // Credentials are sensitive, so they are read with cy.env() (see cypress.config.js)
-    cy.env(['apiUsername', 'apiPassword']).then((values) => (credentials = values));
+    cy.env<{ apiUsername: string; apiPassword: string }>(['apiUsername', 'apiPassword']).then((values) => (credentials = values));
   });
 
   it('returns a token for valid credentials', { tags: '@smoke' }, () => {
