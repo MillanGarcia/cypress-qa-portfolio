@@ -37,3 +37,15 @@ export const bookingSchema: Schema = {
   },
   additionalneeds: 'string',
 };
+
+// Shape of a Country returned by the Countries GraphQL API.
+// capital and currency are nullable in the API schema (e.g. Antarctica has neither).
+export const countrySchema: Schema = {
+  code: 'string',
+  name: 'string',
+  capital: 'string|null',
+  currency: 'string|null',
+  emoji: 'string',
+  continent: { code: 'string', name: 'string' },
+  languages: 'array',
+};
