@@ -61,7 +61,10 @@ export interface ProductsFixture {
   taxRate: number;
 }
 
-export type UsersFixture = Record<'standard' | 'lockedOut' | 'wrongPassword' | 'unknownUser', User>;
+export type UsersFixture = Record<
+  'standard' | 'lockedOut' | 'wrongPassword' | 'unknownUser' | 'problem' | 'error' | 'visual',
+  User
+>;
 
 export interface MessagesFixture {
   login: Record<'lockedOut' | 'invalidCredentials' | 'usernameRequired' | 'passwordRequired', string>;
