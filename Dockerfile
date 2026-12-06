@@ -1,6 +1,6 @@
-# Official Cypress image: Node 24, Cypress 16.1.1, Chrome, Firefox and Edge already installed.
+# Official Cypress image: Node 24, Cypress 16.5.0, Chrome, Firefox and Edge already installed.
 # Its version matches package.json, so local and container runs use the same Cypress.
-FROM cypress/included:16.1.1
+FROM cypress/included:16.5.0
 
 # Folder inside the container where the project lives
 WORKDIR /e2e
