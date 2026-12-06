@@ -148,7 +148,8 @@ jobs:
         uses: cypress-io/github-action@v6
         with:
           install: false
-          command: npx cypress run --browser chrome --spec "cypress/e2e/db/**" --expose dbTests=true
+          # No quotes around the glob: the action runs the command without a shell
+          command: npx cypress run --browser chrome --spec cypress/e2e/db/**/*.cy.ts --expose dbTests=true
 
       - name: Show the orders API log
         if: always()
