@@ -132,13 +132,27 @@ jobs:
           node-version: 24
           cache: npm
 
-      # `start` launches the API in the background and `wait-on` waits until it answers
-      - name: Start the orders API and run the database specs
+      # Install dependencies and the Cypress binary only (no tests yet): the API needs `pg`
+      - name: Install dependencies
         uses: cypress-io/github-action@v6
         with:
-          start: node services/orders-api/server.mts
-          wait-on: http://localhost:3000/health
+          runTests: false
+
+      # Start the API in the background and wait until /health answers
+      - name: Start the orders API
+        run: |
+          node services/orders-api/server.mts > orders-api.log 2>&1 &
+          curl --silent --fail --retry 30 --retry-connrefused --retry-all-errors --retry-delay 1 http://localhost:3000/health
+
+      - name: Run the database specs
+        uses: cypress-io/github-action@v6
+        with:
+          install: false
           command: npx cypress run --browser chrome --spec "cypress/e2e/db/**" --expose dbTests=true
+
+      - name: Show the orders API log
+        if: always()
+        run: cat orders-api.log
 
       - name: Upload HTML report
         if: always()
