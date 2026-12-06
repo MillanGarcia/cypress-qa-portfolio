@@ -4,16 +4,17 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Cypress](https://img.shields.io/badge/Cypress-16.5-69D3A7?logo=cypress&logoColor=white)
 
-A portfolio project showing **UI**, **REST API** and **GraphQL API** test automation with [Cypress](https://www.cypress.io/) and TypeScript, with test cases derived from explicit **test design techniques** (decision tables, equivalence partitioning, boundary values).
+A portfolio project showing **UI**, **REST API**, **GraphQL API** and **database (SQL)** test automation with [Cypress](https://www.cypress.io/) and TypeScript, with test cases derived from explicit **test design techniques** (decision tables, equivalence partitioning, boundary values).
 
 | Layer | System under test | Tests |
 |---|---|---|
 | UI end-to-end | [Sauce Demo](https://www.saucedemo.com), a public demo e-commerce site | 37 |
 | REST API | [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html), a public demo booking API | 26 |
 | GraphQL API | [Countries API](https://countries.trevorblades.com/graphql), a public GraphQL API | 11 |
-| **Total** | | **74** |
+| Database (SQL) | A small demo orders API + PostgreSQL included in this repo (`services/orders-api`) | 9 |
+| **Total** | | **83** |
 
-Everything runs on **GitHub Actions** on every push and pull request: type check → smoke → full regression in Chrome and inside Docker.
+Everything runs on **GitHub Actions** on every push and pull request: type check → smoke → full regression in Chrome, the database specs against a PostgreSQL service, and the whole suite inside Docker.
 
 ## What it demonstrates
 
@@ -23,25 +24,27 @@ Everything runs on **GitHub Actions** on every push and pull request: type check
 | UI end-to-end tests | Login, cart, checkout (with price/tax/total checks) and product sorting |
 | REST API tests | `cy.request()`: auth, full CRUD life cycle, negative cases, schema checks, input partitions |
 | GraphQL API tests | Queries with variables and filters, null results, schema validation of every item, error responses, introspection contract test |
+| Database verification | Data created through a REST API is checked with parameterised SQL (`cy.sql()` → `cy.task` → `pg`): stored values, totals, rollback of failed transactions, cascading deletes |
 | Network control | `cy.intercept()`: spying with aliases + `cy.wait()`, stubbing error responses (500 / 503) and a third-party call |
 | TypeScript | `strict` mode; typed Page Objects, fixtures, API responses and custom commands (`cypress/support/index.d.ts`); `tsc` runs in CI |
 | Page Object Model | One class per page in `cypress/pages/`, so selectors live in one place |
-| Custom commands | `cy.login()` (cached with `cy.session()`), `cy.getByTestId()`, `cy.getAuthToken()`, `cy.createBooking()`, `cy.deleteBooking()`, `cy.graphql()` |
+| Custom commands | `cy.login()` (cached with `cy.session()`), `cy.getByTestId()`, `cy.getAuthToken()`, `cy.createBooking()`, `cy.deleteBooking()`, `cy.graphql()`, `cy.sql()` |
 | Smoke vs. regression | `@smoke` tags with `@cypress/grep`: 9 fast, read-only checks vs. the full suite |
-| Multiple environments | `--expose environment=<name>` switches the web, REST and GraphQL URLs |
+| Multiple environments | `--expose environment=<name>` switches the web, REST, GraphQL and orders API URLs |
 | Reporting | Mochawesome HTML report with charts and embedded screenshots, uploaded by CI as an artifact |
-| CI/CD and Docker | GitHub Actions pipeline with staged jobs; `Dockerfile` + `docker-compose.yml` on the official Cypress image |
+| CI/CD and Docker | GitHub Actions pipeline with staged jobs and a PostgreSQL service container; `docker-compose.yml` starts PostgreSQL, the orders API and the tests |
 
 ## Architecture
 
 ```
 cypress-qa-portfolio/
-├── .github/workflows/cypress.yml     # CI: typecheck -> smoke -> regression + docker
+├── .github/workflows/cypress.yml     # CI: typecheck -> smoke -> regression + database + docker
 ├── cypress/
 │   ├── e2e/                          # Specs (what is tested)
 │   │   ├── ui/                       #   Sauce Demo: login, cart, checkout, sorting, network-intercept
 │   │   ├── api/                      #   Restful Booker: health, auth, booking-crud, booking-negative, booking-partitions
-│   │   └── graphql/                  #   Countries API: countries-queries, countries-errors, schema-contract
+│   │   ├── graphql/                  #   Countries API: countries-queries, countries-errors, schema-contract
+│   │   └── db/                       #   Orders API + PostgreSQL: orders-db (SQL verification)
 │   ├── data/                         # Test design tables (typed, one test per row)
 │   │   ├── login-decision-table.ts
 │   │   ├── checkout-decision-table.ts
@@ -50,6 +53,7 @@ cypress-qa-portfolio/
 │   ├── pages/                        # Page Objects (how to interact with the UI)
 │   ├── fixtures/                     # Static test data (JSON)
 │   ├── config/environments.ts        # URLs of each environment
+│   ├── plugins/db.ts                 # Node-side PostgreSQL client used by the db:query task
 │   ├── support/
 │   │   ├── commands.ts               # Custom commands
 │   │   ├── index.d.ts                # Types of the custom commands
@@ -57,7 +61,8 @@ cypress-qa-portfolio/
 │   │   ├── schemas.ts                # Lightweight response schema check
 │   │   └── e2e.ts                    # Loaded before every spec
 │   └── types/                        # Type declarations for untyped plugins
-├── cypress.config.ts                 # Environment selection, plugins, report, credentials, retries
+├── services/orders-api/              # Demo REST API + SQL schema (system under test for the db specs)
+├── cypress.config.ts                 # Environment selection, plugins, tasks, report, credentials, retries
 ├── tsconfig.json                     # TypeScript in strict mode
 ├── Dockerfile / docker-compose.yml   # Run the suite in a container
 └── package.json
@@ -81,6 +86,14 @@ npm run test:graphql      # only GraphQL specs
 npm run typecheck         # TypeScript compiler, no tests
 ```
 
+The database specs need PostgreSQL and the orders API, so they are skipped unless enabled:
+
+```bash
+npm run db:up             # docker compose: PostgreSQL on :5432 and the orders API on :3000
+npm run test:db           # cypress run --spec "cypress/e2e/db/**" --expose dbTests=true
+npm run db:down
+```
+
 After every `cypress run`, open **`cypress/reports/html/index.html`** to see the HTML report.
 
 ### Smoke vs. regression
@@ -88,7 +101,7 @@ After every `cypress run`, open **`cypress/reports/html/index.html`** to see the
 | Suite | What | When |
 |---|---|---|
 | **Smoke** (`@smoke`, 9 tests) | REST health check, auth token, list bookings, GraphQL continents and country lookup, valid and invalid login, default sorting, add to cart | First in CI and after every deployment. Read-only: nothing is created, changed or deleted |
-| **Regression** (all 74 tests) | Everything | In CI once smoke has passed, before a release |
+| **Regression** (all 83 tests) | Everything (the 9 database specs run in their own CI job and in Docker) | In CI once smoke has passed, before a release |
 
 ```bash
 npx cypress run --expose grepTags=@smoke
@@ -112,7 +125,7 @@ The demo systems have a single public deployment, so `demo` is the only environm
 Only [Docker](https://docs.docker.com/get-docker/) is needed. The image is based on the official `cypress/included:16.5.0` (Node + Cypress + Chrome).
 
 ```bash
-docker compose run --rm --build cypress                          # build and run all tests in Chrome
+docker compose run --rm --build cypress                          # PostgreSQL + orders API + all 83 tests in Chrome
 docker compose run --rm cypress --expose grepTags=@smoke         # only the smoke tests
 docker compose run --rm cypress --spec "cypress/e2e/graphql/**"  # only the GraphQL tests
 ```
@@ -123,7 +136,9 @@ The report and screenshots are written to `cypress/reports` and `cypress/screens
 
 All settings are in `cypress.config.ts`:
 
-- `baseUrl`, `expose.apiUrl`, `expose.graphqlUrl` – set from the selected environment. Tests read them with `Cypress.expose('...')`.
+- `baseUrl`, `expose.apiUrl`, `expose.graphqlUrl`, `expose.ordersApiUrl` – set from the selected environment. Tests read them with `Cypress.expose('...')`. `ORDERS_API_URL` overrides the orders API URL (used by Docker).
+- `DB_URL` – PostgreSQL connection for the `db:query` task; defaults to the local docker-compose database (throwaway credentials).
+- `expose.dbTests` / `DB_TESTS` – include the database specs (excluded by default through `excludeSpecPattern`).
 - `env.apiUsername` / `env.apiPassword` – sensitive values, read with `cy.env([...])`. Override with `CYPRESS_apiUsername` / `CYPRESS_apiPassword` (e.g. from GitHub Secrets). The committed values are Restful Booker's public demo credentials.
 - `retries` – one retry in `cypress run` (CI), none in `cypress open`, so flaky tests stay visible while developing.
 
@@ -144,7 +159,13 @@ Each technique is applied where it fits the input, and the tables live as typed 
 | `graphql/countries-queries.cy.ts` | **Equivalence partitioning** | Valid vs. non-existent country codes in a lookup and in a list filter |
 | `graphql/schema-contract.cy.ts` | **Contract testing** | Introspection checks the type and nullability of the fields clients rely on |
 | `graphql/countries-queries.cy.ts` | **Consistency (cross-check)** | `continent { countries }` must match `countries(filter: { continent })` |
+| `db/orders-db.cy.ts` | **Boundary value analysis** | Order quantity 0 / 1 / 99 / 100 (valid range 1–99); rejected requests must write no rows |
+| `db/orders-db.cy.ts` | **Data integrity (SQL)** | API response vs. stored rows, total recomputed in SQL, catalogue price over client price, transaction rollback (no half-written order, no orphan items), `ON DELETE CASCADE` |
 | `ui/network-intercept.cy.ts` | **Fault injection** | Stubbed 500 for images and 503 for the error tracker: the page must stay usable |
+
+### Database verification
+
+`services/orders-api` is a deliberately small REST API (Node + TypeScript + PostgreSQL) included only as a system under test, because the public demo APIs do not expose their databases. The specs create orders through its HTTP API and then query PostgreSQL directly to check what was really stored. Queries always use parameters (`$1`, `$2`...) and run in Node through `cy.task`, since the browser cannot open a database connection.
 
 ### Known defects
 
@@ -169,12 +190,13 @@ Tests named `[known defect] ...` assert what the system does **today** where it 
 
 ```
 typecheck ──> smoke ──┬──> regression   (full suite, headless Chrome)
-                      └──> docker       (full suite inside the project's Docker image)
+                      ├──> database     (PostgreSQL service + orders API + db specs)
+                      └──> docker       (docker compose: PostgreSQL, orders API and every spec)
 ```
 
 1. **typecheck** – `tsc --noEmit` in seconds, without downloading the Cypress binary.
 2. **smoke** – the `@smoke` tests with the official `cypress-io/github-action`. If they fail, the slower jobs do not start.
-3. **regression** and **docker** – in parallel: the full suite in Chrome, and the same suite inside the container.
+3. **regression**, **database** and **docker** – in parallel: the full suite in Chrome; the database specs against a PostgreSQL service container; and everything inside Docker.
 4. Every Cypress job uploads its **HTML report** as an artifact, pass or fail.
 
 ## Author
