@@ -1,0 +1,101 @@
+name: Cypress tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # allows running the suite manually from the Actions tab
+    inputs:
+      environment:
+        description: 'Environment to test (see cypress/config/environments.js)'
+        default: demo
+
+env:
+  # Manual runs can pick the environment; push and pull_request use "demo"
+  TEST_ENVIRONMENT: ${{ inputs.environment || 'demo' }}
+
+jobs:
+  # 1) Smoke: a few fast, read-only checks. If they fail, the app is down or badly broken,
+  #    so the slower jobs below are not even started.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # Official Cypress action: installs dependencies (npm ci), caches the
+      # Cypress binary and runs `cypress run` headless.
+      # With `command`, the action runs exactly that; Chrome is preinstalled on the Ubuntu runners.
+      - name: Run smoke tests
+        uses: cypress-io/github-action@v6
+        with:
+          command: npx cypress run --browser chrome --expose environment=${{ env.TEST_ENVIRONMENT }},grepTags=@smoke
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: cypress/reports/html
+          if-no-files-found: ignore
+
+  # 2) Regression: the full suite, only after smoke has passed
+  regression:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Run full regression
+        uses: cypress-io/github-action@v6
+        with:
+          command: npx cypress run --browser chrome --expose environment=${{ env.TEST_ENVIRONMENT }}
+
+      # The report is uploaded on every run (pass or fail); it embeds screenshots of failed tests
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-report
+          path: cypress/reports/html
+          if-no-files-found: ignore
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
+
+  # 3) Same full suite, built and run inside the project's Docker image,
+  #    to prove the container works exactly as it does locally
+  docker:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build image and run tests in Docker
+        run: docker compose run --rm cypress --expose environment="$TEST_ENVIRONMENT"
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-report
+          path: cypress/reports/html
+          if-no-files-found: ignore

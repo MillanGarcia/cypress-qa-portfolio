@@ -1,0 +1,31 @@
+{
+  "name": "cypress-qa-portfolio",
+  "version": "1.0.0",
+  "description": "Cypress test automation framework: E2E UI tests (Sauce Demo) and API tests (Restful Booker) with Page Objects, fixtures, custom commands and GitHub Actions CI.",
+  "private": true,
+  "scripts": {
+    "cy:open": "cypress open",
+    "test": "cypress run",
+    "test:ui": "cypress run --spec \"cypress/e2e/ui/**/*.cy.js\"",
+    "test:api": "cypress run --spec \"cypress/e2e/api/**/*.cy.js\"",
+    "test:chrome": "cypress run --browser chrome",
+    "test:smoke": "cypress run --expose grepTags=@smoke",
+    "test:regression": "cypress run",
+    "test:local": "cypress run --expose environment=local",
+    "test:docker": "docker compose run --rm --build cypress"
+  },
+  "keywords": [
+    "cypress",
+    "qa",
+    "test-automation",
+    "e2e",
+    "api-testing"
+  ],
+  "author": "Millán García",
+  "license": "MIT",
+  "devDependencies": {
+    "@cypress/grep": "7.0.0",
+    "cypress": "16.1.1",
+    "cypress-mochawesome-reporter": "5.0.0"
+  }
+}

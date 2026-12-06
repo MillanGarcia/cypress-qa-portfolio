@@ -1,0 +1,13 @@
+# Build and run the test suite with one command:  docker compose run --rm cypress
+services:
+  cypress:
+    build: .
+    image: cypress-qa-portfolio
+    # Optional overrides, e.g.  CYPRESS_apiUsername=... docker compose run --rm cypress
+    environment:
+      - CYPRESS_apiUsername
+      - CYPRESS_apiPassword
+    # Screenshots and the HTML report are written to the local folder, not lost inside the container
+    volumes:
+      - ./cypress/screenshots:/e2e/cypress/screenshots
+      - ./cypress/reports:/e2e/cypress/reports

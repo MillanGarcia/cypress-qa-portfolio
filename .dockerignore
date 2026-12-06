@@ -1,0 +1,9 @@
+# Files that are not copied into the Docker image
+node_modules
+cypress/screenshots
+cypress/videos
+cypress/downloads
+.git
+.github
+*.md
+cypress/reports

@@ -1,0 +1,21 @@
+{
+  "valid": {
+    "firstname": "Millan",
+    "lastname": "Tester",
+    "totalprice": 150,
+    "depositpaid": true,
+    "bookingdates": { "checkin": "2026-12-01", "checkout": "2026-12-05" },
+    "additionalneeds": "Breakfast"
+  },
+  "updated": {
+    "firstname": "Millan",
+    "lastname": "Updated",
+    "totalprice": 300,
+    "depositpaid": false,
+    "bookingdates": { "checkin": "2026-12-10", "checkout": "2026-12-12" },
+    "additionalneeds": "Late checkout"
+  },
+  "missingRequiredFields": {
+    "firstname": "OnlyFirstName"
+  }
+}
