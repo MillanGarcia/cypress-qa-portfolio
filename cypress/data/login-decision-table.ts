@@ -32,7 +32,8 @@ export interface LoginCase {
   username: string;
   password: string;
   expected: LoginOutcome;
-  tags?: string;
+  /** Also part of the @smoke suite */
+  smoke?: boolean;
 }
 
 const m = messages.login;
@@ -48,7 +49,7 @@ export const loginDecisionTable: LoginCase[] = [
   { rule: 'R4', description: 'unknown username', username: users.unknownUser.username, password: users.unknownUser.password,
     expected: { result: 'error', message: m.invalidCredentials } },
   { rule: 'R4', description: 'known username, wrong password', username: users.wrongPassword.username,
-    password: users.wrongPassword.password, expected: { result: 'error', message: m.invalidCredentials }, tags: '@smoke' },
+    password: users.wrongPassword.password, expected: { result: 'error', message: m.invalidCredentials }, smoke: true },
   { rule: 'R4', description: 'username in upper case (usernames are case-sensitive)', username: users.standard.username.toUpperCase(),
     password: users.standard.password, expected: { result: 'error', message: m.invalidCredentials } },
   { rule: 'R4', description: 'username with a leading space (input is not trimmed)', username: ` ${users.standard.username}`,
@@ -60,7 +61,7 @@ export const loginDecisionTable: LoginCase[] = [
     password: users.lockedOut.password, expected: { result: 'error', message: m.lockedOut } },
 
   { rule: 'R7', description: 'standard_user', username: users.standard.username, password: users.standard.password,
-    expected: { result: 'success' }, tags: '@smoke' },
+    expected: { result: 'success' }, smoke: true },
   { rule: 'R7', description: 'problem_user (account with UI bugs)', username: users.problem.username, password: users.problem.password,
     expected: { result: 'success' } },
   { rule: 'R7', description: 'error_user (account with failing actions)', username: users.error.username, password: users.error.password,
