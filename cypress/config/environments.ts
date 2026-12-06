@@ -15,6 +15,8 @@ export interface Environment {
   apiUrl: string;
   /** GraphQL API under test (Countries API) */
   graphqlUrl: string;
+  /** Demo orders API backed by PostgreSQL (services/orders-api), used by the database specs */
+  ordersApiUrl: string;
 }
 
 export const environments: Record<string, Environment> = {
@@ -22,10 +24,12 @@ export const environments: Record<string, Environment> = {
     baseUrl: 'https://www.saucedemo.com',
     apiUrl: 'https://restful-booker.herokuapp.com',
     graphqlUrl: 'https://countries.trevorblades.com/graphql',
+    ordersApiUrl: 'http://localhost:3000',
   },
   local: {
     baseUrl: 'https://www.saucedemo.com',
     apiUrl: 'http://localhost:3001',
     graphqlUrl: 'https://countries.trevorblades.com/graphql',
+    ordersApiUrl: 'http://localhost:3000',
   },
 };

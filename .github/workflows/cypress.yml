@@ -103,8 +103,54 @@ jobs:
           path: cypress/screenshots
           if-no-files-found: ignore
 
-  # 3) Same full suite, built and run inside the project's Docker image,
-  #    to prove the container works exactly as it does locally
+  # 3) Database verification: PostgreSQL as a service container plus the demo orders API.
+  #    The specs create orders through the API and check with SQL what was stored.
+  database:
+    needs: smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa_local_only # throwaway CI container, not a real secret
+          POSTGRES_DB: orders
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa -d orders"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DB_URL: postgres://qa:qa_local_only@localhost:5432/orders
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # `start` launches the API in the background and `wait-on` waits until it answers
+      - name: Start the orders API and run the database specs
+        uses: cypress-io/github-action@v6
+        with:
+          start: node services/orders-api/server.mts
+          wait-on: http://localhost:3000/health
+          command: npx cypress run --browser chrome --spec "cypress/e2e/db/**" --expose dbTests=true
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-report
+          path: cypress/reports/html
+          if-no-files-found: ignore
+
+  # 4) Same full suite, built and run inside the project's Docker image,
+  #    to prove the container works exactly as it does locally. docker compose also starts
+  #    PostgreSQL and the orders API, so this job runs the database specs as well.
   docker:
     needs: smoke
     runs-on: ubuntu-latest

@@ -115,3 +115,18 @@ Cypress.Commands.add('graphql', (query: string, variables?: Record<string, unkno
     failOnStatusCode: false,
   });
 });
+
+// ---------------------------------------------------------------------------
+// Database commands (PostgreSQL behind the demo orders API)
+// ---------------------------------------------------------------------------
+
+/**
+ * Runs a SQL query in Node through cy.task and yields the rows.
+ * Always pass values as params ($1, $2...) instead of building the SQL string by hand.
+ */
+Cypress.Commands.add('sql', (sql: string, params: unknown[] = []) => {
+  return cy.task('db:query', { sql, params }, { log: false }).then((rows) => {
+    Cypress.log({ name: 'sql', message: sql.replace(/\s+/g, ' ').trim() });
+    return rows as unknown[];
+  });
+});

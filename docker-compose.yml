@@ -1,12 +1,54 @@
-# Build and run the test suite with one command:  docker compose run --rm cypress
+# Build and run the whole suite with one command:  docker compose run --rm cypress
+# This also starts PostgreSQL and the demo orders API, so the database specs run too.
+#
+# The database credentials below are for this throwaway local container only.
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: qa_local_only
+      POSTGRES_DB: orders
+    ports:
+      - '5432:5432' # lets you run the database specs from your machine too (npm run test:db)
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U qa -d orders']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Demo REST API that writes to PostgreSQL (services/orders-api); same image as the tests
+  orders-api:
+    build: .
+    image: cypress-qa-portfolio
+    entrypoint: ['node', 'services/orders-api/server.mts']
+    environment:
+      DB_URL: postgres://qa:qa_local_only@db:5432/orders
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   cypress:
     build: .
     image: cypress-qa-portfolio
-    # Optional overrides, e.g.  CYPRESS_apiUsername=... docker compose run --rm cypress
+    depends_on:
+      orders-api:
+        condition: service_healthy
     environment:
+      # Optional overrides, e.g.  CYPRESS_apiUsername=... docker compose run --rm cypress
       - CYPRESS_apiUsername
       - CYPRESS_apiPassword
+      # Run the database specs against the containers above
+      - DB_TESTS=true
+      - DB_URL=postgres://qa:qa_local_only@db:5432/orders
+      - ORDERS_API_URL=http://orders-api:3000
     # Screenshots and the HTML report are written to the local folder, not lost inside the container
     volumes:
       - ./cypress/screenshots:/e2e/cypress/screenshots

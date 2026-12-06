@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress';
 import { plugin as cypressGrepPlugin } from '@cypress/grep/plugin';
 import mochawesomePlugin from 'cypress-mochawesome-reporter/plugin';
 import { environments } from './cypress/config/environments';
+import { closeDb, queryDb, type QueryArgs } from './cypress/plugins/db';
 
 export default defineConfig({
   // HTML report (Mochawesome): one self-contained file in cypress/reports/html/index.html
@@ -28,6 +29,13 @@ export default defineConfig({
     setupNodeEvents(on, config) {
       mochawesomePlugin(on);
 
+      // SQL queries run in Node (the browser cannot open a database connection).
+      // Specs call them with cy.sql(), which wraps cy.task('db:query').
+      on('task', {
+        'db:query': (args: QueryArgs) => queryDb(args),
+        'db:close': () => closeDb(),
+      });
+
       // Pick the environment: npx cypress run --expose environment=staging (default: demo)
       const name: string = config.expose.environment || 'demo';
       const selected = environments[name];
@@ -37,9 +45,18 @@ export default defineConfig({
       config.baseUrl = selected.baseUrl;
       config.expose.apiUrl = selected.apiUrl;
       config.expose.graphqlUrl = selected.graphqlUrl;
+      config.expose.ordersApiUrl = process.env.ORDERS_API_URL ?? selected.ordersApiUrl;
+
+      // The database specs need PostgreSQL and the orders API running (docker compose or the
+      // CI "database" job), so they only run when asked for: --expose dbTests=true or DB_TESTS=true
+      const dbTests = String(config.expose.dbTests ?? process.env.DB_TESTS ?? 'false') === 'true';
+      if (!dbTests) {
+        config.excludeSpecPattern = ['cypress/e2e/db/**'];
+      }
       config.expose.environment = name;
       console.log(
-        `Running tests against the "${name}" environment: ${selected.baseUrl} | ${selected.apiUrl} | ${selected.graphqlUrl}`
+        `Running tests against the "${name}" environment: ${selected.baseUrl} | ${selected.apiUrl} | ${selected.graphqlUrl}` +
+          (dbTests ? ` | ${config.expose.ordersApiUrl} + PostgreSQL` : ' (database specs skipped)')
       );
 
       // Tag filtering: npx cypress run --expose grepTags=@smoke

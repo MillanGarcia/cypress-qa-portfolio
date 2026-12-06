@@ -31,6 +31,12 @@ declare global {
         query: string,
         variables?: Record<string, unknown>
       ): Chainable<Response<GraphQLResponse<TData>>>;
+
+      /**
+       * Runs a parameterised SQL query against the test database (via cy.task) and yields the rows.
+       * Usage: cy.sql<{ total: string }>('SELECT total FROM orders WHERE id = $1', [id])
+       */
+      sql<TRow = Record<string, unknown>>(sql: string, params?: unknown[]): Chainable<TRow[]>;
     }
   }
 }
