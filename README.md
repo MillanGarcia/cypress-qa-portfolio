@@ -1,173 +1,181 @@
-# Cypress Test Automation Framework
+# Cypress + TypeScript Test Automation Framework
 
-![Cypress tests](https://github.com/MillanGarcia/cypress-qa-portfolio/actions/workflows/cypress.yml/badge.svg)
+[![Cypress tests](https://github.com/MillanGarcia/cypress-qa-portfolio/actions/workflows/cypress.yml/badge.svg)](https://github.com/MillanGarcia/cypress-qa-portfolio/actions/workflows/cypress.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Cypress](https://img.shields.io/badge/Cypress-16.5-69D3A7?logo=cypress&logoColor=white)
 
-A portfolio project showing end-to-end **UI** and **API** test automation with [Cypress](https://www.cypress.io/) (JavaScript).
+A portfolio project showing **UI**, **REST API** and **GraphQL API** test automation with [Cypress](https://www.cypress.io/) and TypeScript, with test cases derived from explicit **test design techniques** (decision tables, equivalence partitioning, boundary values).
 
-- **UI tests** run against [Sauce Demo](https://www.saucedemo.com), a public demo e-commerce site.
-- **API tests** run against [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html), a public demo booking API.
-- Tests run automatically on **GitHub Actions** on every push and pull request.
+| Layer | System under test | Tests |
+|---|---|---|
+| UI end-to-end | [Sauce Demo](https://www.saucedemo.com), a public demo e-commerce site | 37 |
+| REST API | [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html), a public demo booking API | 26 |
+| GraphQL API | [Countries API](https://countries.trevorblades.com/graphql), a public GraphQL API | 11 |
+| **Total** | | **74** |
+
+Everything runs on **GitHub Actions** on every push and pull request: type check → smoke → full regression in Chrome and inside Docker.
 
 ## What it demonstrates
 
 | Area | How |
 |---|---|
-| UI end-to-end tests | Login, cart, checkout and product sorting flows |
-| API tests | `cy.request()`: authentication, full CRUD on bookings, negative cases, schema checks |
-| Network control | `cy.intercept()`: spying with aliases + `cy.wait()`, stubbing error responses (500 / 503) |
-| Page Object Model | One class per page in `cypress/pages/`, so selectors live in a single place |
-| Fixtures | Test data (users, products, messages, bookings) kept in JSON files, not in the tests |
-| Custom commands | `cy.login()`, `cy.getByTestId()`, `cy.getAuthToken()`, `cy.createBooking()`, `cy.deleteBooking()` |
-| Data-driven tests | Several tests generated from one table (empty login fields, required checkout fields) |
-| Smoke vs. regression | `@smoke` tags with `@cypress/grep`: 7 fast, read-only checks vs. the full suite |
-| Multiple environments | One suite, many targets: `--expose environment=<name>` switches the app and API URLs |
-| HTML report | Mochawesome report with charts and embedded screenshots, as a single shareable file |
-| CI/CD | GitHub Actions pipeline: smoke first, then regression and Docker in parallel; reports uploaded as artifacts |
-| Docker | `Dockerfile` + `docker-compose.yml` on the official Cypress image; CI also runs the suite inside the container |
+| Test design techniques | Decision tables and partition/boundary tables kept as typed data in `cypress/data/`; one test generated per row ([details](#test-design-techniques)) |
+| UI end-to-end tests | Login, cart, checkout (with price/tax/total checks) and product sorting |
+| REST API tests | `cy.request()`: auth, full CRUD life cycle, negative cases, schema checks, input partitions |
+| GraphQL API tests | Queries with variables and filters, null results, schema validation of every item, error responses, introspection contract test |
+| Network control | `cy.intercept()`: spying with aliases + `cy.wait()`, stubbing error responses (500 / 503) and a third-party call |
+| TypeScript | `strict` mode; typed Page Objects, fixtures, API responses and custom commands (`cypress/support/index.d.ts`); `tsc` runs in CI |
+| Page Object Model | One class per page in `cypress/pages/`, so selectors live in one place |
+| Custom commands | `cy.login()` (cached with `cy.session()`), `cy.getByTestId()`, `cy.getAuthToken()`, `cy.createBooking()`, `cy.deleteBooking()`, `cy.graphql()` |
+| Smoke vs. regression | `@smoke` tags with `@cypress/grep`: 9 fast, read-only checks vs. the full suite |
+| Multiple environments | `--expose environment=<name>` switches the web, REST and GraphQL URLs |
+| Reporting | Mochawesome HTML report with charts and embedded screenshots, uploaded by CI as an artifact |
+| CI/CD and Docker | GitHub Actions pipeline with staged jobs; `Dockerfile` + `docker-compose.yml` on the official Cypress image |
 
-## Project structure
+## Architecture
 
 ```
 cypress-qa-portfolio/
-├── .github/workflows/cypress.yml   # CI pipeline
+├── .github/workflows/cypress.yml     # CI: typecheck -> smoke -> regression + docker
 ├── cypress/
-│   ├── e2e/
-│   │   ├── api/                    # API tests (Restful Booker)
-│   │   │   ├── auth.cy.js
-│   │   │   ├── booking-crud.cy.js
-│   │   │   ├── booking-negative.cy.js
-│   │   │   └── health.cy.js
-│   │   └── ui/                     # UI tests (Sauce Demo)
-│   │       ├── login.cy.js
-│   │       ├── cart.cy.js
-│   │       ├── checkout.cy.js
-│   │       ├── sorting.cy.js
-│   │       └── network-intercept.cy.js
-│   ├── config/environments.js      # URLs of each environment
-│   ├── fixtures/                   # Test data (JSON)
-│   ├── pages/                      # Page Objects
-│   └── support/
-│       ├── commands.js             # Custom commands
-│       ├── schemas.js              # Lightweight response schema check
-│       └── e2e.js                  # Loaded before every spec
-├── cypress.config.js               # Environment selection, plugins, report, credentials, retries
-├── Dockerfile                      # Image to run the suite in a container
-├── docker-compose.yml              # One-command Docker run + volumes for screenshots and report
+│   ├── e2e/                          # Specs (what is tested)
+│   │   ├── ui/                       #   Sauce Demo: login, cart, checkout, sorting, network-intercept
+│   │   ├── api/                      #   Restful Booker: health, auth, booking-crud, booking-negative, booking-partitions
+│   │   └── graphql/                  #   Countries API: countries-queries, countries-errors, schema-contract
+│   ├── data/                         # Test design tables (typed, one test per row)
+│   │   ├── login-decision-table.ts
+│   │   ├── checkout-decision-table.ts
+│   │   └── booking-partitions.ts
+│   ├── graphql/countries.ts          # GraphQL operations + result types
+│   ├── pages/                        # Page Objects (how to interact with the UI)
+│   ├── fixtures/                     # Static test data (JSON)
+│   ├── config/environments.ts        # URLs of each environment
+│   ├── support/
+│   │   ├── commands.ts               # Custom commands
+│   │   ├── index.d.ts                # Types of the custom commands
+│   │   ├── types.ts                  # Shared data types (users, bookings, GraphQL envelope...)
+│   │   ├── schemas.ts                # Lightweight response schema check
+│   │   └── e2e.ts                    # Loaded before every spec
+│   └── types/                        # Type declarations for untyped plugins
+├── cypress.config.ts                 # Environment selection, plugins, report, credentials, retries
+├── tsconfig.json                     # TypeScript in strict mode
+├── Dockerfile / docker-compose.yml   # Run the suite in a container
 └── package.json
 ```
 
+The layers keep responsibilities apart: **specs** describe behaviour, **data tables** hold the test cases, **Page Objects** and **custom commands** know how to talk to the UI and the APIs, and **config** knows where each environment is.
+
 ## How to run
 
-Requirements: [Node.js](https://nodejs.org/) 22, 24 or 26.
+Requirements: [Node.js](https://nodejs.org/) 22 or later.
 
 ```bash
-npm install               # installs Cypress 16.1.1 and the plugins
-npm run cy:open           # interactive runner, watch the tests in a browser
-npm test                  # full regression, headless
-npm run test:smoke        # only the @smoke tests (~5 seconds)
-npm run test:ui           # only UI tests
-npm run test:api          # only API tests
-npm run test:chrome       # full regression in headless Chrome
+npm install               # Cypress 16.5, TypeScript and the plugins
+npm run cy:open           # interactive runner
+npm test                  # full regression, headless (Electron)
+npm run test:chrome       # full regression in headless Chrome (what CI runs)
+npm run test:smoke        # only the @smoke tests
+npm run test:ui           # only UI specs
+npm run test:api          # only REST API specs
+npm run test:graphql      # only GraphQL specs
+npm run typecheck         # TypeScript compiler, no tests
 ```
 
-After every `cypress run`, open **`cypress/reports/html/index.html`** in a browser to see the HTML report.
+After every `cypress run`, open **`cypress/reports/html/index.html`** to see the HTML report.
 
 ### Smoke vs. regression
 
 | Suite | What | When |
 |---|---|---|
-| **Smoke** (`@smoke`, 7 tests) | Health check, auth token, list bookings, valid and invalid login, products sorted, add to cart | After every deployment and first in CI. Read-only: no test creates, changes or deletes data, so it is safe even against production |
-| **Regression** (all 42 tests) | Everything, including negative cases, checkout and CRUD | Before a release, nightly, and in CI once smoke has passed |
-
-Tags are added per test (`it('...', { tags: '@smoke' }, () => {...})`) and filtered with [`@cypress/grep`](https://www.npmjs.com/package/@cypress/grep):
+| **Smoke** (`@smoke`, 9 tests) | REST health check, auth token, list bookings, GraphQL continents and country lookup, valid and invalid login, default sorting, add to cart | First in CI and after every deployment. Read-only: nothing is created, changed or deleted |
+| **Regression** (all 74 tests) | Everything | In CI once smoke has passed, before a release |
 
 ```bash
 npx cypress run --expose grepTags=@smoke
-npx cypress run --expose grep="Checkout"        # filter by test or suite title (case-sensitive)
+npx cypress run --expose grep="decision table"   # filter by test or suite title
 ```
-
-Note: if a filter matches no test at all, the report plugin fails while generating an empty report. Check the spelling of the tag or title.
 
 ### Environments
 
-The URLs of every environment live in `cypress/config/environments.js`; `setupNodeEvents` in `cypress.config.js` picks one before the tests start. An unknown name stops the run with a clear error.
+URLs live in `cypress/config/environments.ts`; `setupNodeEvents` in `cypress.config.ts` picks one before the run. An unknown name stops the run with a clear error.
 
 ```bash
-npx cypress run --expose environment=demo                    # default: the public demo sites
-npx cypress run --expose environment=local                   # API on http://localhost:3001
+npx cypress run --expose environment=demo                    # default: the public demo systems
+npx cypress run --expose environment=local                   # REST API on http://localhost:3001
 npx cypress run --expose environment=demo,grepTags=@smoke    # options can be combined
 ```
 
-Sauce Demo and Restful Booker have a single public deployment, so `demo` is the only environment that is reachable out of the box. `local` shows how another target (a local container, staging, pre-production...) is added: one entry in the file, no changes to the tests.
+The demo systems have a single public deployment, so `demo` is the only environment reachable out of the box; `local` shows how another target is added without touching the tests.
 
 ### Run with Docker
 
-No Node.js or Cypress installation needed, only [Docker](https://docs.docker.com/get-docker/). The image is based on the official `cypress/included:16.1.1` (Node 24 + Cypress + Chrome).
+Only [Docker](https://docs.docker.com/get-docker/) is needed. The image is based on the official `cypress/included:16.5.0` (Node + Cypress + Chrome).
 
 ```bash
-docker compose run --rm --build cypress                          # build the image and run all tests in Chrome
+docker compose run --rm --build cypress                          # build and run all tests in Chrome
 docker compose run --rm cypress --expose grepTags=@smoke         # only the smoke tests
-docker compose run --rm cypress --spec "cypress/e2e/api/**"      # only the API tests
+docker compose run --rm cypress --spec "cypress/e2e/graphql/**"  # only the GraphQL tests
 ```
 
-The HTML report and the screenshots of failed tests are saved to `cypress/reports` and `cypress/screenshots` on your machine through volumes.
+The report and screenshots are written to `cypress/reports` and `cypress/screenshots` on the host through volumes.
 
 ### Configuration
 
-All settings are in `cypress.config.js`:
+All settings are in `cypress.config.ts`:
 
-- `baseUrl` and `expose.apiUrl` – set from the selected environment (see above). Tests read the API URL with `Cypress.expose('apiUrl')`.
-- `env.apiUsername` / `env.apiPassword` – sensitive values, read with `cy.env([...])`. Override with the environment variables `CYPRESS_apiUsername` and `CYPRESS_apiPassword` (for example from GitHub Secrets). The values committed here are Restful Booker's public demo credentials.
-- `retries` – one retry in `cypress run` (CI), none in `cypress open`, so flaky tests are visible while developing.
+- `baseUrl`, `expose.apiUrl`, `expose.graphqlUrl` – set from the selected environment. Tests read them with `Cypress.expose('...')`.
+- `env.apiUsername` / `env.apiPassword` – sensitive values, read with `cy.env([...])`. Override with `CYPRESS_apiUsername` / `CYPRESS_apiPassword` (e.g. from GitHub Secrets). The committed values are Restful Booker's public demo credentials.
+- `retries` – one retry in `cypress run` (CI), none in `cypress open`, so flaky tests stay visible while developing.
 
-## Test coverage
+## Test design techniques
 
-**UI – Sauce Demo (25 tests)**
+Each technique is applied where it fits the input, and the tables live as typed data next to the specs, so the reasoning behind every test case can be reviewed.
 
-- **Login**: valid user, locked-out user, wrong password, unknown user, empty username / password / both, protected page without session.
-- **Cart**: empty cart, add one product, add every product, remove a product.
-- **Checkout**: full purchase with subtotal / tax / total verification, each required field missing, one-character inputs.
-- **Sorting**: name A→Z (default), Z→A, price low→high, high→low. The expected order is computed from the page data, not hard-coded.
-- **Network (`cy.intercept`)**: wait on a real image request through an alias; stub all product images with a 500 and check the page is still usable; stub the third-party error tracker and inspect the report the app sends; stub the tracker with a 503 and check the user still sees the right error.
+| Spec | Technique | What is covered |
+|---|---|---|
+| `ui/login.cy.ts` + `data/login-decision-table.ts` | **Decision table** | 4 conditions (username given, password given, credentials match, account locked) → 7 rules, 13 rows. Several rows per rule use different data (equivalence partitions): every active account type, upper-case username, leading space |
+| `ui/checkout.cy.ts` + `data/checkout-decision-table.ts` | **Decision table** | All 7 combinations of empty required fields; the first empty field decides the message |
+| `ui/checkout.cy.ts` | **Boundary value analysis** | Field length 0 (rejected), 1 (accepted), 255 (accepted, not truncated) |
+| `ui/checkout.cy.ts` | **Equivalence partitioning** | "Whitespace only" partition, a known defect |
+| `ui/cart.cy.ts` | **Boundary value analysis** | Cart size 0 (no badge), 1 and the maximum (all 6 products) |
+| `api/booking-partitions.cy.ts` + `data/booking-partitions.ts` | **Equivalence partitioning + boundary values** | Booking dates (valid stay, one-night stay, leap day, checkout before checkin, impossible date, non-date) and price (0, negative, non-numeric) |
+| `api/booking-crud.cy.ts` | **State transition** | Booking life cycle: created → read → updated (PUT) → partially updated (PATCH) → deleted → not found |
+| `api/booking-negative.cy.ts`, `graphql/countries-errors.cy.ts` | **Negative testing** | Unknown / invalid ids, missing or invalid tokens, missing fields; unknown GraphQL field, missing variable, malformed query |
+| `graphql/countries-queries.cy.ts` | **Equivalence partitioning** | Valid vs. non-existent country codes in a lookup and in a list filter |
+| `graphql/schema-contract.cy.ts` | **Contract testing** | Introspection checks the type and nullability of the fields clients rely on |
+| `graphql/countries-queries.cy.ts` | **Consistency (cross-check)** | `continent { countries }` must match `countries(filter: { continent })` |
+| `ui/network-intercept.cy.ts` | **Fault injection** | Stubbed 500 for images and 503 for the error tracker: the page must stay usable |
 
-**API – Restful Booker (17 tests)**
+### Known defects
 
-- **Health check**: `/ping` answers, in under 5 seconds.
-- **Auth**: valid credentials return a token; wrong password and empty body do not.
-- **CRUD**: list, create, read (with schema and format checks), filter by name, full update (PUT), partial update (PATCH), delete and confirm 404. Test data is cleaned up in an `after()` hook even if a test fails.
-- **Negative**: unknown id, non-numeric id, update without token / with an invalid token, delete without token (and the booking still exists), missing required fields.
-
-## Test design notes
-
-- **Equivalence partitioning** – login inputs are split into one valid class (active user + right password) and several invalid classes (locked user, wrong password, unknown user, empty username, empty password). One representative test per class.
-- **Boundary value analysis** – cart size at 0 (no badge), 1 and the maximum (all 6 products); checkout fields at empty (rejected) vs. one character (accepted).
-- **Negative testing** – every form and endpoint is also tested with invalid or missing data, missing/invalid auth tokens and non-existent resources.
-- **State transition** – the CRUD suite follows a booking through its life cycle: created → read → updated → partially updated → deleted → not found.
-- **Independent, repeatable tests** – each UI test starts from a fresh session (`cy.session()`), API tests create and delete their own data, and the browser cache is cleared before network tests.
+Tests named `[known defect] ...` assert what the system does **today** where it differs from what a sound implementation should do. They keep CI green while documenting the bug; once it is fixed, the test fails on purpose and is updated to the correct expectation.
 
 ### Findings on the systems under test
 
-Writing the tests surfaced a few API behaviours that differ from REST conventions. The tests assert the **current** behaviour and document it, as you would when logging a bug:
-
-| Request | Actual | Expected by convention |
-|---|---|---|
-| `POST /auth` with wrong password | `200` + `{"reason":"Bad credentials"}` | `401 Unauthorized` |
-| `DELETE /booking/:id` | `201 Created` | `200` or `204 No Content` |
-| `GET /ping` | `201 Created` | `200 OK` |
-| `POST /booking` with missing fields | `500 Internal Server Error` | `400 Bad Request` |
+| System | Input | Actual | Expected |
+|---|---|---|---|
+| Restful Booker | `POST /auth` with wrong password | `200` + `{"reason":"Bad credentials"}` | `401 Unauthorized` |
+| Restful Booker | `DELETE /booking/:id` | `201 Created` | `200` or `204 No Content` |
+| Restful Booker | `GET /ping` | `201 Created` | `200 OK` |
+| Restful Booker | `POST /booking` with missing fields | `500 Internal Server Error` | `400 Bad Request` |
+| Restful Booker | Checkout before checkin, impossible or non-date values, negative or non-numeric price | `200`, stored (invalid dates as `0NaN-aN-aN`, text price as `null`) | `400 Bad Request` |
+| Sauce Demo | Checkout fields containing only spaces | Accepted | Rejected as empty |
+| Sauce Demo | Locked-out user with a **wrong** password | "Username and password do not match" | Not a defect: the password is checked before the lock, so the lock status is not revealed |
+| Countries API | Query for an unknown field | `200` + `errors` (`GRAPHQL_VALIDATION_FAILED`) | Allowed by the GraphQL over HTTP spec; a missing variable or a syntax error returns `400` |
 
 ## CI pipeline
 
-`.github/workflows/cypress.yml` runs on every push and pull request. It can also be started by hand from the *Actions* tab, choosing the environment to test.
+`.github/workflows/cypress.yml` runs on every push and pull request, and can be started by hand from the *Actions* tab choosing the environment.
 
 ```
-smoke ──┬──> regression   (full suite, headless Chrome)
-        └──> docker       (full suite inside the project's Docker image)
+typecheck ──> smoke ──┬──> regression   (full suite, headless Chrome)
+                      └──> docker       (full suite inside the project's Docker image)
 ```
 
-1. **smoke** – installs dependencies with the official `cypress-io/github-action` and runs only the `@smoke` tests. If it fails, the app is down or badly broken and the other jobs are not started.
-2. **regression** and **docker** – run in parallel once smoke has passed: the full suite in Chrome, and the same suite inside the container.
-3. Every job uploads its **HTML report** as a build artifact, pass or fail; screenshots of failed tests are embedded in it.
+1. **typecheck** – `tsc --noEmit` in seconds, without downloading the Cypress binary.
+2. **smoke** – the `@smoke` tests with the official `cypress-io/github-action`. If they fail, the slower jobs do not start.
+3. **regression** and **docker** – in parallel: the full suite in Chrome, and the same suite inside the container.
+4. Every Cypress job uploads its **HTML report** as an artifact, pass or fail.
 
 ## Author
 
