@@ -4,7 +4,7 @@
     "lib": ["ES2021", "DOM"],
     "module": "Node16",
     "moduleResolution": "Node16",
-    "types": ["cypress"],
+    "types": ["cypress", "node"],
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["cypress.config.ts", "cypress/**/*.ts"]
+  "include": ["cypress.config.ts", "cypress/**/*.ts", "services/**/*.mts"]
 }

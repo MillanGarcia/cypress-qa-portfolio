@@ -14,7 +14,10 @@
     "test:smoke": "cypress run --expose grepTags=@smoke",
     "test:regression": "cypress run",
     "test:local": "cypress run --expose environment=local",
-    "test:docker": "docker compose run --rm --build cypress"
+    "test:docker": "docker compose run --rm --build cypress",
+    "test:db": "cypress run --spec \"cypress/e2e/db/**/*.cy.ts\" --expose dbTests=true",
+    "db:up": "docker compose up -d --build db orders-api",
+    "db:down": "docker compose down"
   },
   "keywords": [
     "cypress",
@@ -29,8 +32,11 @@
   "license": "MIT",
   "devDependencies": {
     "@cypress/grep": "7.0.0",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
     "cypress": "16.5.0",
     "cypress-mochawesome-reporter": "5.0.0",
+    "pg": "8.23.1",
     "typescript": "5.9.3"
   }
 }
